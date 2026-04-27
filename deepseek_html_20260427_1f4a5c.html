@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Shakthi Flexipacks | Cylinder ERP</title>
+    <!-- Font Awesome 6 (free icons) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- SheetJS for Excel import -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f4f7fc; display: flex; height: 100vh; overflow: hidden; }
+        /* Sidebar dark navy */
+        .sidebar {
+            width: 280px; background: #0a1c2f; color: #e2e8f0; display: flex; flex-direction: column; box-shadow: 2px 0 12px rgba(0,0,0,0.1); z-index: 10;
+        }
+        .sidebar-header { padding: 28px 20px; border-bottom: 1px solid #1e3a5f; margin-bottom: 24px; }
+        .sidebar-header h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.3px; color: white; }
+        .sidebar-header p { font-size: 0.75rem; color: #8ba3bc; margin-top: 6px; }
+        .nav-item { padding: 12px 24px; margin: 4px 12px; border-radius: 12px; display: flex; align-items: center; gap: 14px; cursor: pointer; transition: 0.2s; color: #cbd5e1; }
+        .nav-item i { width: 24px; font-size: 1.2rem; }
+        .nav-item.active { background: #1e3a5f; color: white; font-weight: 500; }
+        .nav-item:hover:not(.active) { background: #122e47; color: #f1f5f9; }
+        .sidebar-footer { margin-top: auto; padding: 20px; border-top: 1px solid #1e3a5f; font-size: 0.8rem; }
+        .pin-set { background: #0f2b42; padding: 8px; border-radius: 20px; text-align: center; cursor: pointer; margin-top: 12px; }
+        /* Main content */
+        .main-content { flex: 1; overflow-y: auto; padding: 24px 32px; background: #f8fafc; }
+        .page { display: none; animation: fade 0.2s ease; }
+        .active-page { display: block; }
+        @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+        /* stat cards */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-bottom: 32px; }
+        .stat-card { background: white; border-radius: 24px; padding: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
+        .stat-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: #4a5c6c; }
+        .stat-value { font-size: 2.2rem; font-weight: 700; color: #0f2b42; margin-top: 8px; }
+        /* tables */
+        .table-container { overflow-x: auto; background: white; border-radius: 20px; padding: 4px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { text-align: left; padding: 14px 12px; background-color: #f1f5f9; cursor: pointer; user-select: none; border-bottom: 1px solid #e2e8f0; }
+        td { padding: 12px; border-bottom: 1px solid #edf2f7; vertical-align: middle; }
+        .badge { display: inline-block; padding: 4px 10px; border-radius: 40px; font-size: 0.7rem; font-weight: 600; }
+        .badge-green { background: #e0f2e9; color: #1e6f3f; }
+        .badge-amber { background: #ffedd5; color: #b45309; }
+        .badge-grey { background: #e2e8f0; color: #334155; }
+        .badge-blue { background: #dbeafe; color: #1e40af; }
+        button, .btn-like { background: #0f3b2c; border: none; color: white; padding: 6px 12px; border-radius: 30px; font-size: 0.75rem; cursor: pointer; transition: 0.1s; }
+        button:hover { background: #1e5a44; }
+        .btn-outline { background: white; border: 1px solid #cbd5e1; color: #1f3a4b; }
+        .modal { display: none; position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.6); align-items: center; justify-content: center; z-index: 1000; }
+        .modal-card { background: white; border-radius: 28px; max-width: 700px; width: 90%; max-height: 85vh; overflow-y: auto; padding: 24px; }
+        .search-bar { margin: 20px 0; display: flex; gap: 12px; flex-wrap: wrap; }
+        input, select { padding: 8px 12px; border-radius: 40px; border: 1px solid #cbd5e1; background: white; }
+        .flex-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+        .toast { position: fixed; bottom: 25px; right: 25px; background: #0f3b2c; color: white; padding: 12px 24px; border-radius: 60px; font-size: 0.9rem; z-index: 1200; opacity: 0; transition: 0.2s; pointer-events: none; }
+        .toast.show { opacity: 1; }
+        @media (max-width: 720px) { .sidebar { width: 80px; } .sidebar-header h2, .sidebar-header p, .nav-item span, .sidebar-footer span { display: none; } .nav-item i { margin: 0 auto; } .nav-item { justify-content: center; } .main-content { padding: 16px; } }
+    </style>
+</head>
+<body>
+<div class="sidebar">
+    <div class="sidebar-header"><h2>⚙️ Cylinder ERP</h2><p>Shakthi Flexipacks</p></div>
+    <div class="nav-item" data-page="dashboard"><i class="fas fa-tachometer-alt"></i><span>Dashboard</span></div>
+    <div class="nav-item" data-page="shells"><i class="fas fa-database"></i><span>Shells</span></div>
+    <div class="nav-item" data-page="clients"><i class="fas fa-building"></i><span>Clients</span></div>
+    <div class="nav-item" data-page="vendors"><i class="fas fa-truck"></i><span>Vendors</span></div>
+    <div class="nav-item" data-page="jobs"><i class="fas fa-briefcase"></i><span>Jobs</span></div>
+    <div class="nav-item" data-page="movements"><i class="fas fa-history"></i><span>Movements</span></div>
+    <div class="sidebar-footer"><div class="pin-set" id="setPinBtn"><i class="fas fa-key"></i> <span>Set Admin PIN</span></div><div style="font-size:11px; margin-top:10px;">v1.0 | 🔐 PIN protects edits</div></div>
+</div>
+<div class="main-content" id="mainContent">
+    <div id="dashboardPage" class="page active-page"></div>
+    <div id="shellsPage" class="page"></div>
+    <div id="clientsPage" class="page"></div>
+    <div id="vendorsPage" class="page"></div>
+    <div id="jobsPage" class="page"></div>
+    <div id="movementsPage" class="page"></div>
+</div>
+<div id="toastMsg" class="toast"></div>
+<div id="globalModal" class="modal"><div class="modal-card" id="modalContent"></div></div>
+<script type="module">
+    // ======================== FULL ERP SYSTEM =========================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+    import { getFirestore, collection, getDocs, addDoc, updateDoc, deleteDoc, doc, setDoc, query, where, writeBatch, orderBy, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    
+    // ========================= 🔥 REPLACE WITH YOUR FIREBASE CONFIG =========================
+    // Go to Firebase Console → Project settings → General → Your web app config
+    const firebaseConfig = {
+        apiKey: "YOUR_API_KEY",
+        authDomain: "YOUR_PROJECT.firebaseapp.com",
+        projectId: "YOUR_PROJECT_ID",
+        storageBucket: "YOUR_PROJECT.appspot.com",
+        messagingSenderId: "YOUR_SENDER_ID",
+        appId: "YOUR_APP_ID"
+    };
+    // ====================================================================
+    
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    window.db = db;
+    // Helpers
+    const showToast = (msg, err=false) => { const t=document.getElementById('toastMsg'); t.textContent=msg; t.style.backgroundColor=err?'#b91c1c':'#0f3b2c'; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3500); };
+    let currentPage = 'dashboard';
+    let globalData = { clients:[], vendors:[], jobs:[], shells:[], movements:[] };
+    let sortState = {};
+    let storedPIN = localStorage.getItem('admin_pin') || null;
+    
+    async function loadAllData() {
+        const clientsSnap = await getDocs(collection(db, 'clients'));
+        const vendorsSnap = await getDocs(collection(db, 'vendors'));
+        const jobsSnap = await getDocs(collection(db, 'jobs'));
+        const shellsSnap = await getDocs(collection(db, 'shells'));
+        const movementsSnap = await getDocs(query(collection(db, 'movements'), orderBy('timestamp', 'desc'), limit(500)));
+        globalData.clients = clientsSnap.docs.map(d=>({id:d.id, ...d.data()}));
+        globalData.vendors = vendorsSnap.docs.map(d=>({id:d.id, ...d.data()}));
+        globalData.jobs = jobsSnap.docs.map(d=>({id:d.id, ...d.data()}));
+        globalData.shells = shellsSnap.docs.map(d=>({id:d.id, ...d.data()}));
+        globalData.movements = movementsSnap.docs.map(d=>({id:d.id, ...d.data(), timestamp: d.data().timestamp?.toDate?.() || new Date()}));
+        if(globalData.clients.length===0) await seedInitialData();
+        await dailyBackupCheck();
+    }
+    async function seedInitialData() { if(globalData.clients.length) return; await addDoc(collection(db,'clients'),{name:"EcoPack Ltd", contact:"Ramesh", phone:"9876543210", ownCylinders:false}); await addDoc(collection(db,'vendors'),{name:"GravureTech", contact:"Suresh", phone:"9988776655"}); showToast("Sample data seeded",false); await loadAllData(); renderCurrentPage(); }
+    async function dailyBackupCheck() { const today = new Date().toISOString().slice(0,10); const backupRef = collection(db, 'dailyBackups'); const qSnap = await getDocs(query(backupRef, where('date','==',today))); if(qSnap.empty) { const snapshot = { clients:globalData.clients, vendors:globalData.vendors, jobs:globalData.jobs, shells:globalData.shells, date:today, createdAt: new Date() }; await addDoc(collection(db,'dailyBackups'), snapshot); showToast("Daily backup completed",false); } }
+    async function logMovement(type, details, shellId=null, jobId=null) { await addDoc(collection(db,'movements'),{ type, details, shellId, jobId, timestamp: new Date(), user:"System" }); loadAllData(); renderCurrentPage(); }
+    function verifyPIN() { if(!storedPIN) { showToast("Please set Admin PIN first", true); return false; } const entered = prompt("🔐 Admin PIN required:"); if(entered !== storedPIN) { showToast("Invalid PIN", true); return false; } return true; }
+    document.getElementById('setPinBtn').onclick = () => { let newpin = prompt("Set new 4-8 digit PIN"); if(newpin && /^\d{4,8}$/.test(newpin)) { storedPIN=newpin; localStorage.setItem('admin_pin',newpin); showToast("PIN saved"); } else alert("Invalid PIN (4-8 digits)"); };
+    
+    function renderCurrentPage() { if(currentPage==='dashboard') renderDashboard(); else if(currentPage==='shells') renderShells(); else if(currentPage==='clients') renderClients(); else if(currentPage==='vendors') renderVendors(); else if(currentPage==='jobs') renderJobs(); else if(currentPage==='movements') renderMovements(); }
+    function renderDashboard() { const totalShells=globalData.shells.length; const inStock=globalData.shells.filter(s=>s.status==='in-stock').length; const atVendor=globalData.shells.filter(s=>s.status==='at-vendor').length; const activeJobs=globalData.jobs.filter(j=>j.status==='active').length; const uniqueClients=new Set(globalData.jobs.map(j=>j.clientId)).size; const recent=globalData.movements.slice(0,5).map(m=>`<li><i class="fas fa-circle" style="font-size:8px; margin-right:8px;"></i> ${m.type}: ${m.details.substring(0,70)}</li>`).join(''); document.getElementById('dashboardPage').innerHTML=`<div class="stats-grid"><div class="stat-card"><div class="stat-title">Total Shells</div><div class="stat-value">${totalShells}</div></div><div class="stat-card"><div class="stat-title">In Stock</div><div class="stat-value">${inStock}</div></div><div class="stat-card"><div class="stat-title">At Vendor</div><div class="stat-value">${atVendor}</div></div><div class="stat-card"><div class="stat-title">Active Jobs</div><div class="stat-value">${activeJobs}</div></div><div class="stat-card"><div class="stat-title">Clients</div><div class="stat-value">${uniqueClients}</div></div></div><div class="table-container"><h3 style="padding:16px;">📋 Recent Movements</h3><ul style="list-style:none; padding:16px;">${recent||'<li>No activity</li>'}</ul></div>`; }
+    async function renderShells() { let shellsList = [...globalData.shells]; const clientMap = Object.fromEntries(globalData.clients.map(c=>[c.id,c])); const jobMap = Object.fromEntries(globalData.jobs.map(j=>[j.id,j])); let html=`<div class="flex-row"><h2>🖨️ Cylinder Shells</h2><div><input type="text" id="shellSearch" placeholder="Search ID, client, job, dimensions (comma)"/><button id="importExcelBtn" style="margin-left:10px;"><i class="fas fa-upload"></i> Import Excel</button></div></div><div class="table-container"><table id="shellsTable"><thead><tr>${['ID','Job','Client','Width','Circ','Ink Color','Status','Shared Badge','Actions'].map(h=>`<th data-sort="${h.toLowerCase().replace(/ /g,'_')}">${h} <span class="sort-icon"></span></th>`).join('')}</thead><tbody id="shellsTbody"></tbody>}</table></div>`;
+    document.getElementById('shellsPage').innerHTML=html; attachSortableTable('shellsTable', shellsList.map(s=>{ const job=jobMap[s.jobId]; const client= job? clientMap[job.clientId]:null; const sharedCount = s.sharedJobIds?.length||0; let badge = ''; if(s.ownerJobId===s.jobId) badge = `<span class="badge badge-green">⇄ Owner · ${sharedCount}</span>`; else if(sharedCount>0) badge = `<span class="badge badge-blue">⇄ Shared here</span>`; else badge='-'; return { id:s.id, job:job?.jobName||'?', client:client?.name||'-', width:s.width, circumference:s.circumference, ink:s.inkColor||'NA', status:s.status, sharedBadge:badge, rawStatus:s.status }; }), 'shellsTable', (row)=>`<tr><td>${row.id}</td><td>${row.job}</td><td>${row.client}</td><td>${row.width}</td><td>${row.circumference}</td><td>${row.ink}</td><td>${row.status==='in-stock'?'<span class="badge badge-green">In Stock</span>':row.status==='at-vendor'?'<span class="badge badge-amber">At Vendor</span>':'<span class="badge badge-grey">Discarded</span>'}</td><td>${row.sharedBadge}</td><td><button class="shellHistoryBtn" data-id="${row.id}">History</button></td></tr>`); document.getElementById('shellSearch')?.addEventListener('input', filterShells); document.getElementById('importExcelBtn')?.addEventListener('click',()=>importExcel()); }
+    function filterShells(){ const term=document.getElementById('shellSearch').value.toLowerCase(); const rows=document.querySelectorAll('#shellsTbody tr'); rows.forEach(r=>{ if(r.innerText.toLowerCase().includes(term)) r.style.display=''; else r.style.display='none'; }); }
+    function renderClients(){ let clients= [...globalData.clients]; const html=`<div class="flex-row"><h2>🏢 Clients</h2><button id="newClientBtn">+ New Client</button></div><div class="table-container"><table id="clientsTable"><thead><tr><th data-sort="name">Name</th><th>Contact</th><th>Phone</th><th>Own Cylinders</th><th>Actions</th></tr></thead><tbody>${clients.map(c=>`<tr><td>${c.name}</td><td>${c.contact||''}</td><td>${c.phone||''}</td><td>${c.ownCylinders?'✅ Yes':'❌ No'}</td><td><button class="editClientBtn" data-id="${c.id}">Edit</button> <button class="delClientBtn" data-id="${c.id}">Delete</button></td></tr>`).join('')}</tbody></table></div>`; document.getElementById('clientsPage').innerHTML=html; document.querySelectorAll('.editClientBtn').forEach(btn=>btn.onclick=()=>editClient(btn.dataset.id)); document.querySelectorAll('.delClientBtn').forEach(btn=>btn.onclick=()=>deleteClient(btn.dataset.id)); document.getElementById('newClientBtn').onclick=()=>editClient(null); }
+    async function editClient(id){ if(!verifyPIN())return; const client = id? globalData.clients.find(c=>c.id===id):{name:'',contact:'',phone:'',ownCylinders:false}; const newName=prompt("Client Name:",client.name); if(!newName) return; const cont=prompt("Contact person:",client.contact||''); const phone=prompt("Phone:",client.phone||''); const own=confirm("Does client supply own cylinders? (OK=Yes, Cancel=No)"); if(id){ await updateDoc(doc(db,'clients',id),{name:newName,contact:cont,phone,ownCylinders:own}); showToast("Client updated"); } else { await addDoc(collection(db,'clients'),{name:newName,contact:cont,phone,ownCylinders:own}); showToast("Client created"); } await loadAllData(); renderCurrentPage(); } 
+    async function deleteClient(id){ if(!verifyPIN())return; const hasJobs=globalData.jobs.some(j=>j.clientId===id); if(hasJobs) { showToast("Cannot delete: client has active jobs",true); return; } await deleteDoc(doc(db,'clients',id)); await logMovement("Client Deleted",`Deleted client ${id}`); loadAllData(); renderCurrentPage(); }
+    function renderVendors(){ let vendors=globalData.vendors; document.getElementById('vendorsPage').innerHTML=`<div class="flex-row"><h2>🚚 Engraving Vendors</h2><button id="newVendorBtn">+ New Vendor</button></div><div class="table-container"><table><thead><tr><th>Name</th><th>Contact</th><th>Phone</th><th>Actions</th></tr></thead><tbody>${vendors.map(v=>`<tr><td>${v.name}</td><td>${v.contact||''}</td><td>${v.phone||''}</td><td><button class="editVendorBtn" data-id="${v.id}">Edit</button></td></tr>`).join('')}</tbody></table></div>`; document.querySelectorAll('.editVendorBtn').forEach(btn=>btn.onclick=()=>editVendor(btn.dataset.id)); document.getElementById('newVendorBtn').onclick=()=>editVendor(null); }
+    async function editVendor(id){ if(!verifyPIN())return; const vendor=id?globalData.vendors.find(v=>v.id===id):{}; const name=prompt("Vendor Name:",vendor.name||''); if(!name)return; const cont=prompt("Contact person:",vendor.contact||''); const phone=prompt("Phone:",vendor.phone||''); if(id) await updateDoc(doc(db,'vendors',id),{name,contact:cont,phone}); else await addDoc(collection(db,'vendors'),{name,contact:cont,phone}); await loadAllData(); renderCurrentPage(); }
+    async function renderJobs(){ let jobs=globalData.jobs; const clientMap=Object.fromEntries(globalData.clients.map(c=>[c.id,c])); const vendorMap=Object.fromEntries(globalData.vendors.map(v=>[v.id,v])); document.getElementById('jobsPage').innerHTML=`<div class="flex-row"><h2>📦 Jobs</h2><div><input id="jobFilter" placeholder="Filter by client, width, circ"/><button id="newJobBtn">+ New Job</button></div></div><div class="table-container"><table id="jobsTable"><thead><tr><th data-sort="jobName">Job Name</th><th>Client</th><th>Shell Width</th><th>Circ mm</th><th>Vendor</th><th>Status</th><th>Action</th></tr></thead><tbody>${jobs.map(j=>`<tr><td>${j.jobName}</td><td>${clientMap[j.clientId]?.name||'-'}</td><td>${j.shellWidth}</td><td>${j.shellCirc}</td><td>${j.vendorId?vendorMap[j.vendorId]?.name:'Unassigned'}</td><td><span class="badge ${j.status==='active'?'badge-green':'badge-grey'}">${j.status}</span></td><td><button class="openJobBtn" data-id="${j.id}">Open</button></td></tr>`).join('')}</tbody></table></div>`; document.getElementById('newJobBtn').onclick=()=>createNewJob(); document.querySelectorAll('.openJobBtn').forEach(btn=>btn.onclick=()=>openJobModal(btn.dataset.id)); document.getElementById('jobFilter').addEventListener('input',filterJobsTable); }
+    function filterJobsTable(){ const val=document.getElementById('jobFilter').value.toLowerCase(); document.querySelectorAll('#jobsTable tbody tr').forEach(r=>{ if(r.innerText.toLowerCase().includes(val)) r.style.display=''; else r.style.display='none'; }); }
+    async function createNewJob(){ if(!verifyPIN())return; const clientId = prompt("Client ID (from list, use name?)"); if(!clientId) return; const jobName = prompt("Job Name"); if(!jobName) return; const shellWidth = prompt("Shell Width mm"); const shellCirc = prompt("Shell Circumference mm"); const newJob = { jobName, clientId, shellWidth: Number(shellWidth), shellCirc: Number(shellCirc), printWidth:null, printCirc:null, vendorId:null, status:'active', createdAt:new Date() }; const docRef = await addDoc(collection(db,'jobs'), newJob); await logMovement("Job Created",`Job ${jobName} created`); await loadAllData(); renderCurrentPage(); }
+    async function openJobModal(jobId){ const job = globalData.jobs.find(j=>j.id===jobId); if(!job) return; const client = globalData.clients.find(c=>c.id===job.clientId); const shellsForJob = globalData.shells.filter(s=>s.jobId===jobId|| (s.sharedJobIds&&s.sharedJobIds.includes(jobId))); const modalHtml = `<h3>${job.jobName}</h3><p>Client: ${client?.name} | Vendor: ${globalData.vendors.find(v=>v.id===job.vendorId)?.name||'Not assigned'}</p><div class="table-container"><table><thead><tr><th>Shell ID</th><th>Ink</th><th>Status</th><th>Sharing</th></tr></thead><tbody>${shellsForJob.map(s=>`<tr><td>${s.id}</td><td>${s.inkColor||'-'}</td><td><span class="badge ${s.status==='in-stock'?'badge-green':'badge-amber'}">${s.status}</span></td><td>${s.ownerJobId===jobId?'Owner':(s.sharedJobIds?.includes(jobId)?'Shared':'-')}</td></tr>`).join('')}</tbody></table></div><div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;"><button id="sendCorrectionBtn">📤 Send for Correction</button><button id="receiveBackBtn">📥 Receive Back</button><button id="repurposeBtn">🔄 Repurpose Shells</button><button id="discardShellsBtn">🗑️ Discard Shells</button><button id="shareShellsBtn">🔗 Share Shells</button><button id="editJobBtn">✏️ Edit Job</button><button id="assignVendorBtn">🏭 Assign Vendor</button></div>`; document.getElementById('modalContent').innerHTML=modalHtml; document.getElementById('globalModal').style.display='flex'; document.getElementById('sendCorrectionBtn').onclick=()=> actionSendCorrection(jobId); document.getElementById('receiveBackBtn').onclick=()=> actionReceiveBack(jobId); document.getElementById('repurposeBtn').onclick=()=> repurposeShells(jobId); document.getElementById('discardShellsBtn').onclick=()=> discardShells(jobId); document.getElementById('shareShellsBtn').onclick=()=> shareShellsUI(jobId); document.getElementById('editJobBtn').onclick=()=> editJobFull(jobId); document.getElementById('assignVendorBtn').onclick=()=> assignVendorToJob(jobId); }
+    async function actionSendCorrection(jobId) { if(!verifyPIN())return; const shells = globalData.shells.filter(s=>s.jobId===jobId && s.status!=='discarded'); for(let s of shells) { await updateDoc(doc(db,'shells',s.id),{status:'at-vendor'}); await logMovement("Shell Sent",`${s.id} sent to vendor`); } showToast("Shells sent to vendor"); loadAllData(); renderCurrentPage(); }
+    async function actionReceiveBack(jobId) { if(!verifyPIN())return; const shells = globalData.shells.filter(s=>s.jobId===jobId && s.status==='at-vendor'); for(let s of shells) { await updateDoc(doc(db,'shells',s.id),{status:'in-stock'}); await logMovement("Shell Received",`${s.id} received back`); } loadAllData(); renderCurrentPage(); }
+    async function repurposeShells(jobId) { if(!verifyPIN())return; const shellIds = prompt("Enter shell IDs comma separated to repurpose (dimension change) : "); if(!shellIds) return; const ids=shellIds.split(',').map(s=>s.trim()); for(let id of ids){ const newWidth=prompt(`New width for ${id}:`); if(newWidth) await updateDoc(doc(db,'shells',id),{width:Number(newWidth)}); } showToast("Shells repurposed (dimensions updated)"); loadAllData(); renderCurrentPage(); }
+    async function discardShells(jobId) { if(!verifyPIN())return; const shells = globalData.shells.filter(s=>s.jobId===jobId && s.status==='in-stock'); for(let s of shells){ await updateDoc(doc(db,'shells',s.id),{status:'discarded'}); await logMovement("Shell Discarded",`${s.id} discarded`); } loadAllData(); renderCurrentPage(); }
+    async function shareShellsUI(jobId){ if(!verifyPIN())return; const sameClientJobs = globalData.jobs.filter(j=>j.clientId===globalData.jobs.find(jj=>jj.id===jobId)?.clientId && j.id!==jobId); if(sameClientJobs.length===0){ showToast("No other jobs for same client",true); return; } const jobSelect = sameClientJobs.map(j=>`<option value="${j.id}">${j.jobName}</option>`).join(''); const ownShells = globalData.shells.filter(s=>s.jobId===jobId && s.status!=='discarded'); const checkboxes = ownShells.map(s=>`<label><input type="checkbox" value="${s.id}"> ${s.id}</label>`).join(''); const html=`<h4>Share Shells to another job</h4><select id="targetJobSelect">${jobSelect}</select><div>${checkboxes}</div><button id="confirmShareBtn">Share</button>`; document.getElementById('modalContent').innerHTML=html; document.getElementById('confirmShareBtn').onclick=async()=>{ const targetJobId=document.getElementById('targetJobSelect').value; const selected=Array.from(document.querySelectorAll('input:checked')).map(cb=>cb.value); for(let sid of selected){ const shellRef=doc(db,'shells',sid); const shell=globalData.shells.find(s=>s.id===sid); const sharedArr = shell.sharedJobIds||[]; if(!sharedArr.includes(targetJobId)) sharedArr.push(targetJobId); await updateDoc(shellRef,{sharedJobIds:sharedArr}); await logMovement("Shell Shared",`${sid} shared to job ${targetJobId}`); } showToast("Shells shared"); document.getElementById('globalModal').style.display='none'; loadAllData(); renderCurrentPage(); }; }
+    async function editJobFull(jobId){ if(!verifyPIN())return; const job=globalData.jobs.find(j=>j.id===jobId); const newName=prompt("Job Name",job.jobName); if(newName) await updateDoc(doc(db,'jobs',jobId),{jobName:newName}); await loadAllData(); renderCurrentPage(); }
+    async function assignVendorToJob(jobId){ if(!verifyPIN())return; const vendors=globalData.vendors; const vList=vendors.map(v=>`${v.id} - ${v.name}`).join(', '); const vendorId=prompt(`Vendor ID from list:\n${vList}`); if(vendorId) await updateDoc(doc(db,'jobs',jobId),{vendorId:vendorId.split(' ')[0]}); await loadAllData(); renderCurrentPage(); }
+    async function importExcel(){ if(!verifyPIN()) return; const input=document.createElement('input'); input.type='file'; input.accept='.xlsx, .xls'; input.onchange=async e=>{ const file=e.target.files[0]; const data=await file.arrayBuffer(); const workbook=XLSX.read(data); const sheet=workbook.Sheets[workbook.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(sheet); for(let row of rows){ const clientName=row['Client Name']; let client=globalData.clients.find(c=>c.name===clientName); if(!client){ const ref=await addDoc(collection(db,'clients'),{name:clientName,contact:'',phone:'',ownCylinders:false}); client={id:ref.id,name:clientName}; } const vendorName=row['Vendor Name']; let vendorId=null; if(vendorName){ let vendor=globalData.vendors.find(v=>v.name===vendorName); if(!vendor){ const vRef=await addDoc(collection(db,'vendors'),{name:vendorName,contact:'',phone:''}); vendorId=vRef.id; } else vendorId=vendor.id; } const jobName=row['Job Name']; const existing=globalData.jobs.find(j=>j.jobName===jobName && j.clientId===client.id); if(existing) {showToast(`Job ${jobName} exists, skip`,true); continue;} const shellWidth=row['Shell Width']; const shellCirc=row['Shell Circumference']; const numShells=row['Number of Shells']; const jobRef=await addDoc(collection(db,'jobs'),{jobName,clientId:client.id,shellWidth,shellCirc,printWidth:row['Print Width']||null,printCirc:row['Print Circ']||null,vendorId,status:'active'}); const jobId=jobRef.id; for(let i=0;i<numShells;i++){ const newId=await getNextShellId(); await addDoc(collection(db,'shells'),{id:newId, jobId, width:shellWidth, circumference:shellCirc, inkColor:row['Ink Colour']||'Standard', status:'in-stock', ownerJobId:jobId, sharedJobIds:[], history:[]}); } await logMovement("Bulk Import",`Imported job ${jobName} with ${numShells} shells`); } showToast("Import completed"); loadAllData(); renderCurrentPage(); }; input.click(); }
+    async function getNextShellId(){ let maxNum=0; const shellsSnap=await getDocs(collection(db,'shells')); shellsSnap.docs.forEach(doc=>{ const id=doc.data().id; const match=id.match(/SF-(\d+)/); if(match) maxNum=Math.max(maxNum,parseInt(match[1])); }); const next= (maxNum+1).toString().padStart(3,'0'); return `SF-${next}`; }
+    function attachSortableTable(tableId, data, sortKey, renderFunc){ const tbody=document.getElementById(`${tableId}Tbody`); if(!tbody) return; const render=()=>{ tbody.innerHTML=data.map(renderFunc).join(''); document.querySelectorAll('.shellHistoryBtn').forEach(btn=>btn.onclick=()=>showShellHistory(btn.dataset.id)); }; render(); }
+    async function showShellHistory(shellId){ const logs=globalData.movements.filter(m=>m.shellId===shellId).map(l=>`<li>${l.type}: ${l.details}</li>`).join(''); alert(`History for ${shellId}:\n${logs||'No logs'}`); }
+    function renderMovements(){ const logs=globalData.movements.map(m=>`<tr><td>${m.type}</td><td>${m.details}</td><td>${m.timestamp?.toLocaleString()||''}</td></tr>`).join(''); document.getElementById('movementsPage').innerHTML=`<h2>📜 Audit Log</h2><div class="table-container"><table><thead><tr><th>Action</th><th>Details</th><th>Timestamp</th></tr></thead><tbody>${logs}</tbody></table></div>`; }
+    // Navigation & init
+    document.querySelectorAll('.nav-item').forEach(el=>{ el.onclick=()=>{ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active-page')); document.getElementById(`${el.dataset.page}Page`).classList.add('active-page'); currentPage=el.dataset.page; renderCurrentPage(); document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active')); el.classList.add('active'); }; });
+    (async()=>{ await loadAllData(); renderDashboard(); })();
+</script>
+</body>
+</html>
